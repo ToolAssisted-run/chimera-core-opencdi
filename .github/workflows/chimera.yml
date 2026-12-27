@@ -46,7 +46,7 @@ jobs:
         with:
           repository: ToolAssisted-run/chimera
           ref: ${{ env.CHIMERA_REF }}
-          path: chimera-checkout
+          path: build/chimera-checkout
           submodules: recursive
 
       - name: Install build dependencies
@@ -69,11 +69,11 @@ jobs:
           key: qt-6.12.0-linux-aqt-3.3.0
 
       - name: Build Chimera (engine, chimera-run, window, test-packages)
-        run: chimera-checkout/tools/ci-chimera.sh "$HOME/qt"
+        run: build/chimera-checkout/tools/ci-chimera.sh "$HOME/qt"
 
       - name: Build miniBox (host + C++ guest toolchain)
         run: |
-          mb="$PWD/chimera-checkout/extern/chimera-common-minibox"
+          mb="$PWD/build/chimera-checkout/extern/chimera-common-minibox"
           [ -f "$mb/build/meson-linux/build.ninja" ] || meson setup "$mb/build/meson-linux" "$mb"
           meson compile -C "$mb/build/meson-linux"
           [ -f "$mb/build/meson-cpp/build.ninja" ] || meson setup "$mb/build/meson-cpp" "$mb" -Dguest_cpp=true
@@ -85,25 +85,25 @@ jobs:
         run: |
           chmod +x waterbox/*.sh waterbox/tests/*.sh
           ./waterbox/build-native.sh
-          ./waterbox/build-package.sh -m "$PWD/chimera-checkout/extern/chimera-common-minibox" -r "$PWD/chimera-checkout"
+          ./waterbox/build-package.sh -m "$PWD/build/chimera-checkout/extern/chimera-common-minibox" -r "$PWD/build/chimera-checkout"
 
       - name: Check language tables
-        run: python3 chimera-checkout/tools/check-core-texts.py .
+        run: python3 build/chimera-checkout/tools/check-core-texts.py .
 
       - name: Core test script
         run: ./waterbox/run-gate.sh
 
       - name: Chimera package contract tests
-        run: chimera-checkout/build/meson-linux/source/ui/test-packages "$GITHUB_WORKSPACE/chimera-checkout/build/Cores"
+        run: env -u DISPLAY build/chimera-checkout/build/meson-linux/source/ui/test-packages "$GITHUB_WORKSPACE/build/chimera-checkout/build/Cores"
 
       - name: Frontend test script
-        run: env -u DISPLAY ./waterbox/tests/run-frontend.sh --chimera-root "$PWD/chimera-checkout"
+        run: env -u DISPLAY ./waterbox/tests/run-frontend.sh --chimera-root "$PWD/build/chimera-checkout"
 
       - name: Upload package artifact
         uses: actions/upload-artifact@v7
         with:
           name: opencdi-${{ github.sha }}
-          path: chimera-checkout/build/Cores/opencdi.chimeraCore
+          path: build/chimera-checkout/build/Cores/opencdi.chimeraCore
           if-no-files-found: error
 
   publish:
