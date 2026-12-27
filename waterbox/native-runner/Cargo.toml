@@ -1,0 +1,18 @@
+[package]
+name = "opencdi-native-runner"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[[bin]]
+name = "run-native"
+path = "src/main.rs"
+
+[dependencies]
+opencdi-guest = { path = "../guest" }
+
+[patch.crates-io]
+m68k = { path = "../../extern/opencdi/crates/m68k" }
+
+[profile.release]
+opt-level = 2

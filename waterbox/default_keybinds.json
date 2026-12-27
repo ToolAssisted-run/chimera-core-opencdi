@@ -1,0 +1,23 @@
+{
+  "AllTrollers": {
+    "Philips CD-i Controller": {
+      "P1 Up": "Up, X1 DpadUp",
+      "P1 Down": "Down, X1 DpadDown",
+      "P1 Left": "Left, X1 DpadLeft",
+      "P1 Right": "Right, X1 DpadRight",
+      "P1 Button 1": "Z, X1 A, WMouse L",
+      "P1 Button 2": "X, X1 B, WMouse R",
+      "P1 Button 1+2": "C, X1 X, WMouse M",
+      "P1 Speed": "A, X1 LeftShoulder"
+    }
+  },
+  "AllTrollersAutoFire": {
+    "Philips CD-i Controller": {}
+  },
+  "AllTrollersAnalog": {
+    "Philips CD-i Controller": {
+      "P1 Pointer X": { "Value": "WMouse X", "Mult": 1.0, "Deadzone": 0.0 },
+      "P1 Pointer Y": { "Value": "WMouse Y", "Mult": 1.0, "Deadzone": 0.0 }
+    }
+  }
+}

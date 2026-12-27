@@ -1,0 +1,21 @@
+{
+  "_comment": "Files a Philips CD-i project can hold: optional disc images (one or more for multi-disc titles, or none to boot the player shell) and an optional NVRAM save file.",
+  "slots": [
+    {
+      "id": "cd",
+      "title": "slot.cd",
+      "min": 0,
+      "max": -1,
+      "formats": ["chd", "cue", "iso", "bin"],
+      "help": "slot.cd.help"
+    },
+    {
+      "id": "savedata",
+      "title": "slot.savedata",
+      "min": 0,
+      "max": 1,
+      "formats": ["bin", "nvram", "srm"],
+      "help": "slot.savedata.help"
+    }
+  ]
+}

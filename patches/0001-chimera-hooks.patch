@@ -1,0 +1,115 @@
+diff --git a/src/bus.rs b/src/bus.rs
+index 2280a8d..75accc6 100644
+--- a/src/bus.rs
++++ b/src/bus.rs
+@@ -177,6 +177,14 @@ impl CdiBus {
+         }
+     }
+ 
++    /// Initializes the active NVRAM/RTC (MK48T08 or Mono-IV DS1216) from an explicit deterministic date/time.
++    pub fn set_rtc_datetime(&mut self, dt: crate::nvram::RtcDateTime) {
++        self.nvram.set_clock(dt);
++        if let Some(m4) = self.mono4.as_deref_mut() {
++            m4.nvram.clock.set_clock(dt);
++        }
++    }
++
+     /// Initializes the active NVRAM/RTC (MK48T08 or Mono-IV DS1216) from host local wall clock.
+     pub fn seed_rtc_from_host(&mut self) {
+         self.nvram.seed_clock_from_host();
+@@ -298,6 +306,18 @@ impl CdiBus {
+         Ok(())
+     }
+ 
++    pub fn eject_cdrom(&mut self) {
++        self.cdrom = None;
++        self.cdic.curr_lba = 0;
++        self.cdic.command = 0;
++        self.cdic.disc_command = 0;
++        self.slave.set_disc_inserted(false, false);
++        if let Some(m) = self.mono4.as_deref_mut() {
++            m.ikat.set_disc_present(false);
++            (m.ciap.drive_active, m.ciap.byteswap) = (false, false);
++        }
++    }
++
+     pub fn change_disc<P: AsRef<Path>>(&mut self, path: P) -> Result<(), Box<dyn std::error::Error>> {
+         let cd = CdRom::open(path)?;
+         let is_data = cd.tracks.iter().any(|t| (t.control & 0x40) != 0);
+diff --git a/src/mono4/ikat.rs b/src/mono4/ikat.rs
+index aeb88db..56b5cfb 100644
+--- a/src/mono4/ikat.rs
++++ b/src/mono4/ikat.rs
+@@ -38,6 +38,7 @@ pub struct Ikat {
+     pub drive_busy: bool, // drive seeking or reading; set by the bus before each write
+     pub drive_event: Option<DriveEvent>,
+     pub reset_request: bool,
++    pub input_polled: bool,
+     pub toc_reply: bool, // a C0 is waiting for its transition-end status reply
+     pub pointer: (i32, i32, u8), // host pointer: x 0..767, y 0..559, buttons (1, 2, 4 = third button)
+     pub loud: Loud,
+@@ -58,6 +59,7 @@ impl Default for Ikat {
+             drive_busy: false,
+             drive_event: None,
+             reset_request: false,
++            input_polled: false,
+             toc_reply: false,
+             pointer: (384, 280, 0),
+             loud: Loud::default(),
+@@ -209,6 +211,9 @@ impl Ikat {
+         match reg {
+             0x09 | 0x0B | 0x0D | 0x0F => {
+                 let p = ((reg - 0x09) >> 1) as usize;
++                if p == 1 {
++                    self.input_polled = true;
++                }
+                 let irq = self.irq();
+                 let v = self.ports[p].reply.pop_front().unwrap_or(0xFF);
+                 self.trace_irq(irq);
+@@ -383,7 +388,7 @@ impl Ikat {
+ }
+ 
+ opencdi::impl_state!(Port { cmd, reply, len } skip {});
+-opencdi::impl_state!(Ikat { mode, imr, ports, keyboard_enabled, pal, disc_present, pointer, toc_reply, reset_request } skip { door_open, drive_busy, drive_event, loud, trace, reported });
++opencdi::impl_state!(Ikat { mode, imr, ports, keyboard_enabled, pal, disc_present, pointer, toc_reply, reset_request } skip { input_polled, door_open, drive_busy, drive_event, loud, trace, reported });
+ 
+ #[cfg(test)]
+ mod tests {
+diff --git a/src/slave.rs b/src/slave.rs
+index 20384eb..2afcfe9 100644
+--- a/src/slave.rs
++++ b/src/slave.rs
+@@ -75,6 +75,7 @@ pub struct SlaveHle {
+     pub stream_counter: u32,
+     // Set by the channel 2 reset command, cleared by the machine when it resets the player
+     pub reset_request: bool,
++    pub input_polled: bool,
+ }
+ 
+ impl SlaveHle {
+@@ -105,6 +106,7 @@ impl SlaveHle {
+             debug_log: false,
+             stream_counter: 0,
+             reset_request: false,
++            input_polled: false,
+         }
+     }
+ 
+@@ -169,6 +171,9 @@ impl SlaveHle {
+ 
+     pub fn read(&mut self, offset: u32) -> u16 {
+         let ch_idx = ((offset >> 1) & 3) as usize;
++        if ch_idx == 0 {
++            self.input_polled = true;
++        }
+         if self.channels[ch_idx].out_count > 0 {
+             let val = self.channels[ch_idx].out_buf[self.channels[ch_idx].out_index];
+             let was_first_byte = self.channels[ch_idx].out_index == 0;
+@@ -507,6 +512,7 @@ opencdi::impl_state!(SlaveHle {
+     irq_pending, irq_deferred, has_disc, is_data, disc_state, disc_timer, xbus_interrupt_enable, video_mode, stream_counter, reset_request,
+ } skip {
+     debug_log,
++    input_polled,
+ });
+ 
+ #[cfg(test)]

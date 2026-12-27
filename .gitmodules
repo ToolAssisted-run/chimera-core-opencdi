@@ -1,0 +1,3 @@
+[submodule "extern/opencdi"]
+	path = extern/opencdi
+	url = https://github.com/sigsantilio/opencdi.git

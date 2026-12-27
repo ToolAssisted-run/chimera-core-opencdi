@@ -1,0 +1,5 @@
+build/
+chimera-checkout/
+waterbox/guest/Cargo.lock
+waterbox/native-runner/Cargo.lock
+*.chimeraCore
